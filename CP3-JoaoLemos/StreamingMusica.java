@@ -7,7 +7,7 @@ public class StreamingMusica {
     static Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
-        usuarioPrincipal.nome = "Usuário Logado";
+        usuarioPrincipal.setNome("Usuário Logado");
         adicionarMusicasTeste();
 
         int opcao;
@@ -17,7 +17,7 @@ public class StreamingMusica {
             processarOpcao(opcao);
         } while (opcao != 0);
 
-        System.out.println("\n🎵 Até logo!");
+        System.out.println("\nAté logo!");
         scanner.close();
     }
 
@@ -38,10 +38,7 @@ public class StreamingMusica {
             case 1: cadastrarMusica(); break;
             case 2: listarTodas(); break;
             case 3: buscarMusica(); break;
-            case 4: 
-                System.out.print("Nome da nova playlist: ");
-                usuarioPrincipal.criarPlaylist(scanner.nextLine());
-                break;
+            case 4: criarPlaylist(); break;
             case 5: gerenciarPlaylists(); break;
             case 6: exibirEstatisticasGerais(); break;
             case 0: break;
@@ -50,47 +47,78 @@ public class StreamingMusica {
     }
 
     public static void cadastrarMusica() {
-        Musica m = new Musica();
-        System.out.print("Título: "); m.titulo = scanner.nextLine();
-        System.out.print("Artista: "); m.artista = scanner.nextLine();
-        System.out.print("Duração (segundos): "); 
         try {
-            m.duracaoSegundos = Integer.parseInt(scanner.nextLine());
-        } catch (Exception e) { m.duracaoSegundos = 0; }
-        System.out.print("Gênero: "); m.genero = scanner.nextLine();
-        
-        todasAsMusicas.add(m);
-        System.out.println("✅ Música cadastrada!");
+            System.out.print("Título: ");
+            String titulo = scanner.nextLine();
+
+            System.out.print("Artista: ");
+            String artista = scanner.nextLine();
+
+            System.out.print("Duração (segundos): ");
+            int duracao = Integer.parseInt(scanner.nextLine());
+
+            System.out.print("Gênero: ");
+            String genero = scanner.nextLine();
+
+            Musica m = new Musica(titulo, artista, duracao, genero);
+            todasAsMusicas.add(m);
+
+            System.out.println("Música cadastrada com sucesso!");
+        } catch (Exception e) {
+            System.out.println("Erro ao cadastrar música: " + e.getMessage());
+        }
     }
 
     public static void listarTodas() {
         System.out.println("\n--- TODAS AS MÚSICAS ---");
+
         if (todasAsMusicas.isEmpty()) {
             System.out.println("Banco de dados vazio.");
-        } else {
-            for (int i = 0; i < todasAsMusicas.size(); i++) {
-                System.out.print(i + ". ");
-                todasAsMusicas.get(i).exibir();
-            }
+            return;
+        }
+
+        for (int i = 0; i < todasAsMusicas.size(); i++) {
+            System.out.print(i + ". ");
+            todasAsMusicas.get(i).exibir();
         }
     }
 
     public static void buscarMusica() {
         System.out.print("\nBusca (título ou artista): ");
         String busca = scanner.nextLine();
+
         boolean achou = false;
+
         for (Musica m : todasAsMusicas) {
             if (m.contemTitulo(busca) || m.contemArtista(busca)) {
                 m.exibir();
                 achou = true;
             }
         }
-        if (!achou) System.out.println("Nada encontrado.");
+
+        if (!achou) {
+            System.out.println("Nada encontrado.");
+        }
+    }
+
+    public static void criarPlaylist() {
+        try {
+            System.out.print("Nome da playlist: ");
+            String nome = scanner.nextLine();
+            usuarioPrincipal.criarPlaylist(nome);
+            System.out.println("Playlist criada!");
+        } catch (Exception e) {
+            System.out.println("Erro: " + e.getMessage());
+        }
     }
 
     public static void gerenciarPlaylists() {
+        if (usuarioPrincipal.getPlaylists().isEmpty()) {
+            System.out.println("Nenhuma playlist criada.");
+            return;
+        }
+
         usuarioPrincipal.listarPlaylists();
-        if (usuarioPrincipal.playlists.isEmpty()) return;
 
         System.out.println("\n[1] Adicionar Música | [2] Remover Música | [3] Ver Detalhes | [0] Voltar");
         int acao = lerOpcao();
@@ -99,45 +127,71 @@ public class StreamingMusica {
         System.out.print("Selecione o número da playlist: ");
         Playlist p = usuarioPrincipal.getPlaylist(lerOpcao());
 
-        if (p != null) {
+        if (p == null) {
+            System.out.println("Playlist inválida.");
+            return;
+        }
+
+        try {
             if (acao == 1) {
                 listarTodas();
-                System.out.print("Número da música para adicionar: ");
-                int indexMusica = lerOpcao();
-                if (indexMusica >= 0 && indexMusica < todasAsMusicas.size()) {
-                    p.adicionarMusica(todasAsMusicas.get(indexMusica));
+                System.out.print("Número da música: ");
+                int index = lerOpcao();
+
+                if (index < 0 || index >= todasAsMusicas.size()) {
+                    System.out.println("Índice inválido.");
+                    return;
                 }
+
+                p.adicionarMusica(todasAsMusicas.get(index));
+                System.out.println("Música adicionada!");
+
             } else if (acao == 2) {
                 p.listarMusicas();
-                System.out.print("Número da música para remover: ");
+                System.out.print("Número da música: ");
                 p.removerMusica(lerOpcao());
+                System.out.println("Música removida!");
+
             } else if (acao == 3) {
                 p.listarMusicas();
-                System.out.println("Tempo Total: " + formatarTempo(p.getDuracaoTotal()));
+                System.out.println("Tempo total: " + formatarTempo(p.getDuracaoTotal()));
             }
+
+        } catch (Exception e) {
+            System.out.println("Erro: " + e.getMessage());
         }
     }
 
     public static void exibirEstatisticasGerais() {
         System.out.println("\n=== ESTATÍSTICAS ===");
+
         int total = 0;
-        for (Musica m : todasAsMusicas) total += m.duracaoSegundos;
-        System.out.println("Músicas no sistema: " + todasAsMusicas.size());
+        for (Musica m : todasAsMusicas) {
+            total += m.getDuracaoSegundos();
+        }
+
+        System.out.println("Total de músicas: " + todasAsMusicas.size());
         System.out.println("Tempo total: " + formatarTempo(total));
     }
 
     public static int lerOpcao() {
-        try { return Integer.parseInt(scanner.nextLine()); } catch (Exception e) { return -1; }
+        try {
+            return Integer.parseInt(scanner.nextLine());
+        } catch (Exception e) {
+            return -1;
+        }
     }
 
     public static String formatarTempo(int seg) {
-        return (seg / 60) + ":" + String.format("%02d", (seg % 60));
+        return (seg / 60) + ":" + String.format("%02d", seg % 60);
     }
 
     public static void adicionarMusicasTeste() {
-        Musica m1 = new Musica(); m1.titulo = "Bohemian Rhapsody"; m1.artista = "Queen"; m1.duracaoSegundos = 354; m1.genero = "Rock";
-        todasAsMusicas.add(m1);
-        Musica m2 = new Musica(); m2.titulo = "Billie Jean"; m2.artista = "Michael Jackson"; m2.duracaoSegundos = 293; m2.genero = "Pop";
-        todasAsMusicas.add(m2);
+        try {
+            todasAsMusicas.add(new Musica("Bohemian Rhapsody", "Queen", 354, "Rock"));
+            todasAsMusicas.add(new Musica("Billie Jean", "Michael Jackson", 293, "Pop"));
+        } catch (Exception e) {
+            System.out.println("Erro ao carregar músicas de teste.");
+        }
     }
 }
