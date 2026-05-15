@@ -38,7 +38,7 @@ java -cp out br.com.streaming.principal.StreamingMusica
 
 ## 👤 Autor
 - Nome: João Lemos
-- RA: SEU_RA_AQUI
+- RA: 44896140
 
 ## 📅 Histórico
 - CP1: Estrutura inicial
